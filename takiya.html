@@ -580,8 +580,8 @@ const CONFIG={
   "quote": "أكل بيتي، بنكهة تعرفها.",
   "how": [
    "اختر أصنافك",
-   "اكتب بياناتك",
-   "حوّل وأرسل الإيصال"
+   "أرسل طلبك واتساب",
+   "حوّل بعد التأكيد"
   ]
  },
  "og": {
@@ -602,7 +602,7 @@ $("#mos").innerHTML=(CONFIG.hero||[]).map(s=>'<img alt="" src="'+s+'">').join(""
 const cta=$("#cta");if(CONFIG.about){cta.textContent=CONFIG.about.cta;cta.onclick=()=>{if(step!==0){go(0)}const a=document.getElementById("about");if(a)a.scrollIntoView({behavior:"smooth"})}}else cta.style.display="none";
 $("#bn").textContent=CONFIG.brand;$("#tg").textContent=CONFIG.tag;$("#ln").textContent=CONFIG.leadNote;$("#ft").textContent=CONFIG.footer;
 const svc=CONFIG.mode==="booking";
-const STEPS=["1 "+(svc?"الخدمات":"المنيو"),"2 السلة","3 بياناتك","4 التأكيد والدفع"];
+const STEPS=["1 "+(svc?"الخدمات":"المنيو"),"2 السلة","3 بياناتك","4 الإرسال والدفع"];
 const cart={};let step=0,sec=CONFIG.sections[0].id,q="",info={name:"",phone:"",mode:svc?"online":"delivery",when:"",notes:"",district:"",street:"",bldg:"",land:"",time:"",contact:"chat",service:""},errs={};
 const fmt=n=>(Math.round(n*100)/100).toString().replace(/\.0+$/,"")+" "+CURRENCY;
 const item=id=>CONFIG.items.find(i=>i.id===id);
@@ -630,11 +630,11 @@ function f(id,label,type,ph){return '<label>'+label+'</label><input type="'+(typ
 function formPage(){let h='<div class="card">'+f("name","الاسم");h+=f("phone","رقم الجوال (واتساب)","tel","05xxxxxxxx");
 if(svc){h+='<label>طريقة الجلسة</label><select id="mode"><option value="online" '+(info.mode=="online"?"selected":"")+'>عن بُعد</option><option value="person" '+(info.mode=="person"?"selected":"")+'>حضوري</option></select>';h+=f("when","اليوم والوقت المناسب لك");h+='<label>طريقة التواصل</label><select id="contact"><option value="chat" '+(info.contact=="chat"?"selected":"")+'>رسائل واتساب</option><option value="call" '+(info.contact=="call"?"selected":"")+'>اتصال</option></select>';h+='<div class="note" style="margin:10px 0 0">لا تكتب هنا أعراضًا أو أدوية أو تقارير طبية. إذا لزم، نطلبها منك لاحقًا بشكل خاص.</div>'}
 else{h+='<label>التسليم</label><select id="mode"><option value="delivery" '+(info.mode=="delivery"?"selected":"")+'>توصيل</option><option value="pickup" '+(info.mode=="pickup"?"selected":"")+'>استلام</option></select>';if(info.mode==="delivery"){h+=f("district","الحي");h+=f("street","الشارع");h+=f("bldg","رقم المبنى");h+=f("land","أقرب معلم")}h+=f("time","وقت التسليم المطلوب (التاريخ والساعة)")}
-h+='<label>ملاحظات (اختياري)</label><textarea id="notes" rows="2">'+esc(info.notes)+'</textarea></div><button class="big" id="next">التالي: التأكيد والدفع</button><button class="big sec" id="back">رجوع</button>';return h}
+h+='<label>ملاحظات (اختياري)</label><textarea id="notes" rows="2">'+esc(info.notes)+'</textarea></div><button class="big" id="next">التالي: مراجعة الطلب</button><button class="big sec" id="back">رجوع</button>';return h}
 function validate(){errs={};const m="هذا الحقل مطلوب";if(!info.name.trim())errs.name=m;if(!/^(\+?966|0)?5\d{8}$/.test(info.phone.replace(/[\s-]/g,"")))errs.phone="اكتب رقم جوال سعودي صحيح";
 if(svc){if(!info.when.trim())errs.when=m}else{if(!info.time.trim())errs.time=m;if(info.mode==="delivery"){["district","street","bldg"].forEach(k=>{if(!String(info[k]).trim())errs[k]=m})}}
 return !Object.keys(errs).length}
-let code="";function mkcode(){const d=new Date();return (CONFIG.kind==="food"?"T":"C")+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Math.floor(1000+Math.random()*9000))}
+let code="";let sent=false;function mkcode(){const d=new Date();return (CONFIG.kind==="food"?"T":"C")+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Math.floor(1000+Math.random()*9000))}
 function msg(){const L=lines();let t="طلب جديد من صفحة "+CONFIG.brand+"\nرقم الطلب: "+code+"\n\n";
 L.forEach(l=>{t+="• "+l.it.name+" × "+l.q+(l.it.price==null?" (السعر بالاتفاق)":" = "+fmt(l.it.price*l.q))+"\n"});
 t+="\nالمجموع الفرعي: "+(sub()?fmt(sub()):"-")+(hasNull()?" + بنود بالاتفاق":"")+"\n";
@@ -644,23 +644,30 @@ t+="الإجمالي: "+(hasNull()?"يُحدد بعد الاتفاق":fmt(total(
 function feeNote(){return (!svc&&info.mode==="delivery"&&CONFIG.deliveryFee==null)?" + رسوم التوصيل":""}
 function copyBtn(v){return '<button class="cp" data-c="'+esc(v)+'">نسخ</button>'}
 function payPage(){const b=CONFIG.bank;if(!code)code=mkcode();const L=lines();
-let h='<div class="card"><b>ملخص الطلب</b> <span class="mu">'+code+'</span>'+L.map(l=>'<div class="ln"><span>'+esc(l.it.name)+' × '+l.q+'</span><span>'+(l.it.price==null?"بالاتفاق":fmt(l.it.price*l.q))+'</span></div>').join("")+(!svc&&info.mode==="delivery"?'<div class="ln"><span>رسوم التوصيل</span><span>'+(CONFIG.deliveryFee!=null?fmt(CONFIG.deliveryFee):"حسب موقعك داخل جدة")+'</span></div>':'')+'<div class="ln tot"><span>الإجمالي</span><span>'+(hasNull()?"يُحدد بعد الاتفاق":fmt(total())+feeNote())+'</span></div></div>';
-if(CONFIG.paymentLink){h+='<a class="big" href="'+esc(CONFIG.paymentLink)+'" target="_blank" rel="noopener noreferrer">ادفع الآن</a>'}
-else{h+='<div class="card"><b>الدفع بالتحويل البنكي</b>'+(hasNull()?'<div class="mu" style="font-size:13px;margin:6px 0">بعض البنود بالاتفاق: حوّل بعد تأكيد المبلغ معنا على واتساب.</div>':'')+
+const knowTotal=!hasNull()&&(svc||info.mode!=="delivery"||CONFIG.deliveryFee!=null);
+let h='<div class="card"><b>ملخص الطلب</b> <span class="mu">'+code+'</span>'+L.map(l=>'<div class="ln"><span>'+esc(l.it.name)+' × '+l.q+'</span><span>'+(l.it.price==null?"بالاتفاق":fmt(l.it.price*l.q))+'</span></div>').join("")+(!svc&&info.mode==="delivery"?'<div class="ln"><span>رسوم التوصيل</span><span>'+(CONFIG.deliveryFee!=null?fmt(CONFIG.deliveryFee):"حسب موقعك داخل جدة")+'</span></div>':'')+'<div class="ln tot"><span>'+(knowTotal?'الإجمالي':'الأصناف فقط')+'</span><span>'+(hasNull()?"يُحدد بعد الاتفاق":fmt(knowTotal?total():sub()))+'</span></div></div>';
+const wa='https://wa.me/'+CONFIG.ordersNumber+'?text='+encodeURIComponent(msg());
+h+='<div class="card"><b>١) أرسل طلبك على واتساب أولًا</b><div class="mu" style="font-size:14px;margin:6px 0;line-height:1.8">الزر الأخضر يفتح واتساب ومعه طلبك كاملًا: الأصناف والكميات وعنوانك ورقم الطلب. اضغط إرسال هناك حتى يصلنا طلبك. انتظر تأكيد التوفر والإجمالي بعد إضافة التوصيل قبل التحويل.</div></div>';
+h+='<a class="big" id="sendwa" style="background:#25a65b;color:#fff" href="'+wa+'" target="_blank" rel="noopener noreferrer">إرسال الطلب على واتساب</a>';
+if(sent){h+='<div id="paysec" style="scroll-margin-top:10px"><div class="card" style="border-color:#2e9e5b"><b style="color:#2e9e5b;font-size:15px">أكمل إرسال طلبك في واتساب <bdi>'+code+'</bdi></b><div style="font-size:13px;margin-top:6px;line-height:1.7">اضغط إرسال في واتساب، وانتظر تأكيد الطلب والمبلغ قبل التحويل. <a href="'+wa+'" target="_blank" rel="noopener noreferrer" style="color:var(--ac);font-weight:700">إعادة فتح واتساب بالطلب</a></div></div>';
+if(CONFIG.paymentLink){h+='<a class="big" href="'+esc(CONFIG.paymentLink)+'" target="_blank" rel="noopener noreferrer">ادفع الآن بعد تأكيد الطلب</a>'}
+else{h+='<div class="card"><b>٢) الدفع بالتحويل البنكي — بعد تأكيد الطلب على واتساب</b>'+(hasNull()?'<div class="mu" style="font-size:13px;margin:6px 0">بعض البنود بالاتفاق: حوّل بعد تأكيد المبلغ معنا على واتساب.</div>':'')+
 '<div class="bk"><span>البنك</span><span>'+esc(b.bank)+'</span></div>'+
 '<div class="bk"><span>الآيبان</span><span class="v">'+esc(b.iban)+'</span>'+copyBtn(b.iban.replace(/\s/g,""))+'</div>'+
 (b.account?'<div class="bk"><span>رقم الحساب</span><span class="v">'+esc(b.account)+'</span>'+copyBtn(b.account)+'</div>':'')+
 (b.stc?'<div class="bk"><span>STC Pay</span><span class="v">'+esc(b.stc)+'</span>'+copyBtn(b.stc)+'</div>':'')+
-(!hasNull()?'<div class="bk"><span>المبلغ</span><span class="v">'+fmt(total())+feeNote()+'</span>'+copyBtn(String(total()))+'</div>':'')+
-'<div class="ok hide" id="cok">تم النسخ</div><div class="mu" style="font-size:13px;margin-top:8px">بعد التحويل أرسل صورة الإيصال في محادثة واتساب مع رقم الطلب.</div></div>'}
-h+='<a class="big" style="background:#25a65b;color:#fff" href="https://wa.me/'+CONFIG.ordersNumber+'?text='+encodeURIComponent(msg())+'" target="_blank" rel="noopener noreferrer">إرسال الطلب على واتساب</a><button class="big sec" id="back">رجوع</button>';return h}
+(knowTotal?'<div class="bk"><span>المبلغ</span><span class="v">'+fmt(total())+feeNote()+'</span>'+copyBtn(String(total()))+'</div>':'<div class="bk"><span>المبلغ</span><span style="font-size:13px">يُؤكد على واتساب بعد إضافة رسوم التوصيل</span></div>')+
+'<div class="ok hide" id="cok">تم النسخ</div><div class="mu" style="font-size:13px;margin-top:8px">بعد التحويل أرسل صورة الإيصال في نفس محادثة واتساب مع رقم الطلب.</div></div>'}
+h+='</div>'}
+h+='<button class="big sec" id="back">رجوع</button>';return h}
 function render(keep){stepsUI();const m=$("#main");m.innerHTML=[menuPage,cartPage,formPage,payPage][step]();bar();bindSt();
 const qi=$("#q");if(qi){qi.oninput=e=>{q=e.target.value;render(true);const n=$("#q");n.focus();n.setSelectionRange(q.length,q.length)}}
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sec=b.dataset.s;q="";render()});
 const bk=$("#back");if(bk)bk.onclick=()=>go(step===1?0:step-1);
-const nx=$("#next");if(nx)nx.onclick=()=>{if(step===1){if(CONFIG.minOrder!=null&&sub()<CONFIG.minOrder)return;go(2)}else if(step===2){sync();if(validate()){code="";go(3)}else render()}};
+const nx=$("#next");if(nx)nx.onclick=()=>{if(step===1){if(CONFIG.minOrder!=null&&sub()<CONFIG.minOrder)return;go(2)}else if(step===2){sync();if(validate()){code="";sent=false;go(3)}else render()}};
 ["name","phone","when","time","district","street","bldg","land","notes"].forEach(k=>{const e=document.getElementById(k);if(e)e.oninput=()=>info[k]=e.value});
 ["mode","contact"].forEach(k=>{const e=document.getElementById(k);if(e)e.onchange=()=>{info[k]=e.value;sync();render()}});
+const sw=$("#sendwa");if(sw)sw.onclick=()=>{sent=true;setTimeout(()=>{render(true);const p=$("#paysec");if(p)p.scrollIntoView({behavior:"smooth"})},350)};
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const v=b.dataset.c;const done=()=>{const o=$("#cok");if(o){o.classList.remove("hide");setTimeout(()=>o.classList.add("hide"),1500)}};
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done,()=>fb(v,done))}else fb(v,done)})}
 function fb(v,done){const t=document.createElement("textarea");t.value=v;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove();done()}
