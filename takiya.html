@@ -28,7 +28,7 @@ main{max-width:900px;margin:auto;padding:0 14px}
 .chips{position:sticky;top:0;z-index:4;display:flex;gap:8px;overflow-x:auto;padding:8px 0;background:var(--bg)}
 .chip,button,.btn{font:inherit}.chip{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid #8886;background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
 .chip.on{background:var(--ac);color:var(--onac);border-color:var(--ac);font-weight:700}
-input[type=search],input[type=text],input[type=tel],textarea,select{width:100%;min-height:46px;border-radius:12px;border:1px solid #8886;background:var(--card);color:var(--ink);padding:10px 12px;font:inherit}
+input[type=search],input[type=text],input[type=tel],input[type=datetime-local],textarea,select{width:100%;min-height:46px;border-radius:12px;border:1px solid #8886;background:var(--card);color:var(--ink);padding:10px 12px;font:inherit}
 label{display:block;margin:12px 0 4px;font-size:14px}.err{color:#ff7b72;font-size:13px;min-height:16px}
 h2{color:var(--head);font-size:18px;margin:18px 0 8px}
 .grid{display:grid;grid-template-columns:1fr;gap:10px}@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}}
@@ -604,6 +604,10 @@ $("#bn").textContent=CONFIG.brand;$("#tg").textContent=CONFIG.tag;$("#ln").textC
 const svc=CONFIG.mode==="booking";
 const STEPS=["1 "+(svc?"الخدمات":"المنيو"),"2 السلة","3 بياناتك","4 الإرسال والدفع"];
 const cart={};let step=0,sec=CONFIG.sections[0].id,q="",info={name:"",phone:"",mode:svc?"online":"delivery",when:"",notes:"",district:"",street:"",bldg:"",land:"",time:"",contact:"chat",service:""},errs={};
+const LSKEY="takiyaOrderV1";
+function save(){try{localStorage.setItem(LSKEY,JSON.stringify({cart:cart,info:info,code:code,sent:sent,step:step}))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(LSKEY)||"null");if(!d)return;Object.keys(d.cart||{}).forEach(k=>{if(item(k))cart[k]=d.cart[k]});Object.assign(info,d.info||{});code=d.code||"";sent=!!d.sent;if(typeof d.step==="number")step=Math.min(3,Math.max(0,d.step))}catch(e){}}
+function newOrder(){Object.keys(cart).forEach(k=>delete cart[k]);code="";sent=false;save();go(0)}
 const fmt=n=>(Math.round(n*100)/100).toString().replace(/\.0+$/,"")+" "+CURRENCY;
 const item=id=>CONFIG.items.find(i=>i.id===id);
 const lines=()=>Object.keys(cart).filter(k=>cart[k]>0).map(k=>({it:item(k),q:cart[k]}));
@@ -629,16 +633,19 @@ return h+'<button class="big" id="next">التالي: بياناتك</button><bu
 function f(id,label,type,ph){return '<label>'+label+'</label><input type="'+(type||"text")+'" id="'+id+'" value="'+esc(info[id]||"")+'" placeholder="'+(ph||"")+'"><div class="err">'+(errs[id]||"")+'</div>'}
 function formPage(){let h='<div class="card">'+f("name","الاسم");h+=f("phone","رقم الجوال (واتساب)","tel","05xxxxxxxx");
 if(svc){h+='<label>طريقة الجلسة</label><select id="mode"><option value="online" '+(info.mode=="online"?"selected":"")+'>عن بُعد</option><option value="person" '+(info.mode=="person"?"selected":"")+'>حضوري</option></select>';h+=f("when","اليوم والوقت المناسب لك");h+='<label>طريقة التواصل</label><select id="contact"><option value="chat" '+(info.contact=="chat"?"selected":"")+'>رسائل واتساب</option><option value="call" '+(info.contact=="call"?"selected":"")+'>اتصال</option></select>';h+='<div class="note" style="margin:10px 0 0">لا تكتب هنا أعراضًا أو أدوية أو تقارير طبية. إذا لزم، نطلبها منك لاحقًا بشكل خاص.</div>'}
-else{h+='<label>التسليم</label><select id="mode"><option value="delivery" '+(info.mode=="delivery"?"selected":"")+'>توصيل</option><option value="pickup" '+(info.mode=="pickup"?"selected":"")+'>استلام</option></select>';if(info.mode==="delivery"){h+=f("district","الحي");h+=f("street","الشارع");h+=f("bldg","رقم المبنى");h+=f("land","أقرب معلم")}h+=f("time","وقت التسليم المطلوب (التاريخ والساعة)")}
+else{h+='<label>التسليم</label><select id="mode"><option value="delivery" '+(info.mode=="delivery"?"selected":"")+'>توصيل</option><option value="pickup" '+(info.mode=="pickup"?"selected":"")+'>استلام</option></select>';if(info.mode==="delivery"){h+=f("district","الحي");h+=f("street","الشارع");h+=f("bldg","رقم المبنى");h+=f("land","أقرب معلم");h+='<div class="note">رسوم التوصيل حسب موقعك داخل جدة وتُؤكد على واتساب قبل الدفع.</div>'}else{h+='<div class="note">مكان الاستلام يُؤكد معك على واتساب بعد إرسال الطلب.</div>'}h+='<label>وقت التسليم المطلوب (الطلب قبله بـ 24 ساعة على الأقل)</label><input type="datetime-local" id="time" value="'+esc(info.time)+'" min="'+minTime()+'"><div class="err">'+(errs.time||"")+'</div>'}
 h+='<label>ملاحظات (اختياري)</label><textarea id="notes" rows="2">'+esc(info.notes)+'</textarea></div><button class="big" id="next">التالي: مراجعة الطلب</button><button class="big sec" id="back">رجوع</button>';return h}
+function pad2(n){return String(n).padStart(2,"0")}
+function minTime(){const d=new Date(Date.now()+24*3600*1000);return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes())}
+function fmtTime(v){const d=new Date(v);if(isNaN(d.getTime()))return v;return d.getFullYear()+"-"+pad2(d.getMonth()+1)+"-"+pad2(d.getDate())+" "+pad2(d.getHours())+":"+pad2(d.getMinutes())}
 function validate(){errs={};const m="هذا الحقل مطلوب";if(!info.name.trim())errs.name=m;if(!/^(\+?966|0)?5\d{8}$/.test(info.phone.replace(/[\s-]/g,"")))errs.phone="اكتب رقم جوال سعودي صحيح";
-if(svc){if(!info.when.trim())errs.when=m}else{if(!info.time.trim())errs.time=m;if(info.mode==="delivery"){["district","street","bldg"].forEach(k=>{if(!String(info[k]).trim())errs[k]=m})}}
+if(svc){if(!info.when.trim())errs.when=m}else{if(!info.time.trim())errs.time=m;else if(new Date(info.time).getTime()<Date.now()+24*3600*1000-60000)errs.time="الطلب يحتاج 24 ساعة على الأقل — اختار وقتًا لاحقًا";if(info.mode==="delivery"){["district","street","bldg"].forEach(k=>{if(!String(info[k]).trim())errs[k]=m})}}
 return !Object.keys(errs).length}
 let code="";let sent=false;function mkcode(){const d=new Date();return (CONFIG.kind==="food"?"T":"C")+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0")+"-"+String(Math.floor(1000+Math.random()*9000))}
 function msg(){const L=lines();let t="طلب جديد من صفحة "+CONFIG.brand+"\nرقم الطلب: "+code+"\n\n";
 L.forEach(l=>{t+="• "+l.it.name+" × "+l.q+(l.it.price==null?" (السعر بالاتفاق)":" = "+fmt(l.it.price*l.q))+"\n"});
 t+="\nالمجموع الفرعي: "+(sub()?fmt(sub()):"-")+(hasNull()?" + بنود بالاتفاق":"")+"\n";
-if(!svc){t+="التسليم: "+(info.mode==="delivery"?"توصيل":"استلام")+"\n";if(info.mode==="delivery"){t+="رسوم التوصيل: "+(CONFIG.deliveryFee!=null?fmt(CONFIG.deliveryFee):"حسب موقعك داخل جدة")+"\nالعنوان: "+info.district+"، "+info.street+"، مبنى "+info.bldg+(info.land?"، قرب "+info.land:"")+"\n"}t+="وقت التسليم: "+info.time+"\n"}
+if(!svc){t+="التسليم: "+(info.mode==="delivery"?"توصيل":"استلام")+"\n";if(info.mode==="delivery"){t+="رسوم التوصيل: "+(CONFIG.deliveryFee!=null?fmt(CONFIG.deliveryFee):"حسب موقعك داخل جدة")+"\nالعنوان: "+info.district+"، "+info.street+"، مبنى "+info.bldg+(info.land?"، قرب "+info.land:"")+"\n"}t+="وقت التسليم: "+fmtTime(info.time)+"\n";if(info.mode==="pickup")t+="مكان الاستلام: يُحدد على واتساب بعد إرسال الطلب\n"}
 else{t+="الجلسة: "+(info.mode==="online"?"عن بُعد":"حضوري")+"\nالوقت المناسب: "+info.when+"\nالتواصل: "+(info.contact==="call"?"اتصال":"رسائل")+"\n"}
 t+="الإجمالي: "+(hasNull()?"يُحدد بعد الاتفاق":fmt(total())+feeNote())+"\nالدفع: "+(CONFIG.paymentLink?"رابط دفع":"تحويل بنكي (سأرسل صورة الإيصال هنا)")+"\nالاسم: "+info.name+"\nالجوال: "+info.phone+(info.notes?"\nملاحظات: "+info.notes:"");return t}
 function feeNote(){return (!svc&&info.mode==="delivery"&&CONFIG.deliveryFee==null)?" + رسوم التوصيل":""}
@@ -649,7 +656,8 @@ let h='<div class="card"><b>ملخص الطلب</b> <span class="mu">'+code+'</s
 const wa='https://wa.me/'+CONFIG.ordersNumber+'?text='+encodeURIComponent(msg());
 h+='<div class="card"><b>١) أرسل طلبك على واتساب أولًا</b><div class="mu" style="font-size:14px;margin:6px 0;line-height:1.8">الزر الأخضر يفتح واتساب ومعه طلبك كاملًا: الأصناف والكميات وعنوانك ورقم الطلب. اضغط إرسال هناك حتى يصلنا طلبك. انتظر تأكيد التوفر والإجمالي بعد إضافة التوصيل قبل التحويل.</div></div>';
 h+='<a class="big" id="sendwa" style="background:#25a65b;color:#fff" href="'+wa+'" target="_blank" rel="noopener noreferrer">إرسال الطلب على واتساب</a>';
-if(sent){h+='<div id="paysec" style="scroll-margin-top:10px"><div class="card" style="border-color:#2e9e5b"><b style="color:#2e9e5b;font-size:15px">أكمل إرسال طلبك في واتساب <bdi>'+code+'</bdi></b><div style="font-size:13px;margin-top:6px;line-height:1.7">اضغط إرسال في واتساب، وانتظر تأكيد الطلب والمبلغ قبل التحويل. <a href="'+wa+'" target="_blank" rel="noopener noreferrer" style="color:var(--ac);font-weight:700">إعادة فتح واتساب بالطلب</a></div></div>';
+h+='<div id="paysec" style="scroll-margin-top:10px">';
+if(sent){h+='<div class="card" style="border-color:#2e9e5b"><b style="color:#2e9e5b;font-size:15px">أكمل إرسال طلبك في واتساب <bdi>'+code+'</bdi></b><div style="font-size:13px;margin-top:6px;line-height:1.7">اضغط إرسال في واتساب، وانتظر تأكيد الطلب والمبلغ قبل التحويل. <a href="'+wa+'" target="_blank" rel="noopener noreferrer" style="color:var(--ac);font-weight:700">إعادة فتح واتساب بالطلب</a></div></div>'}
 if(CONFIG.paymentLink){h+='<a class="big" href="'+esc(CONFIG.paymentLink)+'" target="_blank" rel="noopener noreferrer">ادفع الآن بعد تأكيد الطلب</a>'}
 else{h+='<div class="card"><b>٢) الدفع بالتحويل البنكي — بعد تأكيد الطلب على واتساب</b>'+(hasNull()?'<div class="mu" style="font-size:13px;margin:6px 0">بعض البنود بالاتفاق: حوّل بعد تأكيد المبلغ معنا على واتساب.</div>':'')+
 '<div class="bk"><span>البنك</span><span>'+esc(b.bank)+'</span></div>'+
@@ -658,19 +666,22 @@ else{h+='<div class="card"><b>٢) الدفع بالتحويل البنكي — �
 (b.stc?'<div class="bk"><span>STC Pay</span><span class="v">'+esc(b.stc)+'</span>'+copyBtn(b.stc)+'</div>':'')+
 (knowTotal?'<div class="bk"><span>المبلغ</span><span class="v">'+fmt(total())+feeNote()+'</span>'+copyBtn(String(total()))+'</div>':'<div class="bk"><span>المبلغ</span><span style="font-size:13px">يُؤكد على واتساب بعد إضافة رسوم التوصيل</span></div>')+
 '<div class="ok hide" id="cok">تم النسخ</div><div class="mu" style="font-size:13px;margin-top:8px">بعد التحويل أرسل صورة الإيصال في نفس محادثة واتساب مع رقم الطلب.</div></div>'}
-h+='</div>'}
+h+='</div>';
+if(sent)h+='<button class="big sec" id="neworder">بدء طلب جديد</button>';
 h+='<button class="big sec" id="back">رجوع</button>';return h}
-function render(keep){stepsUI();const m=$("#main");m.innerHTML=[menuPage,cartPage,formPage,payPage][step]();bar();bindSt();
+function render(keep){save();stepsUI();const m=$("#main");m.innerHTML=[menuPage,cartPage,formPage,payPage][step]();bar();bindSt();
 const qi=$("#q");if(qi){qi.oninput=e=>{q=e.target.value;render(true);const n=$("#q");n.focus();n.setSelectionRange(q.length,q.length)}}
 document.querySelectorAll("[data-s]").forEach(b=>b.onclick=()=>{sec=b.dataset.s;q="";render()});
 const bk=$("#back");if(bk)bk.onclick=()=>go(step===1?0:step-1);
-const nx=$("#next");if(nx)nx.onclick=()=>{if(step===1){if(CONFIG.minOrder!=null&&sub()<CONFIG.minOrder)return;go(2)}else if(step===2){sync();if(validate()){code="";sent=false;go(3)}else render()}};
+const nx=$("#next");if(nx)nx.onclick=()=>{if(step===1){if(CONFIG.minOrder!=null&&sub()<CONFIG.minOrder)return;go(2)}else if(step===2){sync();if(validate()){go(3)}else render()}};
 ["name","phone","when","time","district","street","bldg","land","notes"].forEach(k=>{const e=document.getElementById(k);if(e)e.oninput=()=>info[k]=e.value});
 ["mode","contact"].forEach(k=>{const e=document.getElementById(k);if(e)e.onchange=()=>{info[k]=e.value;sync();render()}});
+const nw=$("#neworder");if(nw)nw.onclick=()=>newOrder();
 const sw=$("#sendwa");if(sw)sw.onclick=()=>{sent=true;setTimeout(()=>{render(true);const p=$("#paysec");if(p)p.scrollIntoView({behavior:"smooth"})},350)};
 document.querySelectorAll("[data-c]").forEach(b=>b.onclick=()=>{const v=b.dataset.c;const done=()=>{const o=$("#cok");if(o){o.classList.remove("hide");setTimeout(()=>o.classList.add("hide"),1500)}};
 if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done,()=>fb(v,done))}else fb(v,done)})}
 function fb(v,done){const t=document.createElement("textarea");t.value=v;document.body.appendChild(t);t.select();try{document.execCommand("copy")}catch(e){}t.remove();done()}
 function sync(){["name","phone","when","time","district","street","bldg","land","notes"].forEach(k=>{const e=document.getElementById(k);if(e)info[k]=e.value})}
+load();
 render();
 </script></body></html>
