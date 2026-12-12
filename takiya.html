@@ -650,7 +650,7 @@ else{t+="الجلسة: "+(info.mode==="online"?"عن بُعد":"حضوري")+"\n
 t+="الإجمالي: "+(hasNull()?"يُحدد بعد الاتفاق":fmt(total())+feeNote())+"\nالدفع: "+(CONFIG.paymentLink?"رابط دفع":"تحويل بنكي (سأرسل صورة الإيصال هنا)")+"\nالاسم: "+info.name+"\nالجوال: "+info.phone+(info.notes?"\nملاحظات: "+info.notes:"");return t}
 function feeNote(){return (!svc&&info.mode==="delivery"&&CONFIG.deliveryFee==null)?" + رسوم التوصيل":""}
 function copyBtn(v){return '<button class="cp" data-c="'+esc(v)+'">نسخ</button>'}
-function payPage(){const b=CONFIG.bank;if(!code)code=mkcode();const L=lines();
+function payPage(){const b=CONFIG.bank;if(!code){code=mkcode();save()}const L=lines();
 const knowTotal=!hasNull()&&(svc||info.mode!=="delivery"||CONFIG.deliveryFee!=null);
 let h='<div class="card"><b>ملخص الطلب</b> <span class="mu">'+code+'</span>'+L.map(l=>'<div class="ln"><span>'+esc(l.it.name)+' × '+l.q+'</span><span>'+(l.it.price==null?"بالاتفاق":fmt(l.it.price*l.q))+'</span></div>').join("")+(!svc&&info.mode==="delivery"?'<div class="ln"><span>رسوم التوصيل</span><span>'+(CONFIG.deliveryFee!=null?fmt(CONFIG.deliveryFee):"حسب موقعك داخل جدة")+'</span></div>':'')+'<div class="ln tot"><span>'+(knowTotal?'الإجمالي':'الأصناف فقط')+'</span><span>'+(hasNull()?"يُحدد بعد الاتفاق":fmt(knowTotal?total():sub()))+'</span></div></div>';
 const wa='https://wa.me/'+CONFIG.ordersNumber+'?text='+encodeURIComponent(msg());
